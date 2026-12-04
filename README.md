@@ -1,80 +1,127 @@
-# 🎮 Game Glitch Investigator: The Impossible Guesser
+# Phishing Tracker
 
-## 🚨 The Situation
+An AI-assisted phishing message checker that retrieves known phishing red flags, uses them to judge a message, and tracks every result with human review.
 
-You asked an AI to build a simple "Number Guessing Game" using Streamlit.
-It wrote the code, ran away, and now the game is unplayable. 
+## Original Project (Modules 1-3)
 
-- You can't win.
-- The hints lie to you.
-- The secret number seems to have commitment issues.
+This project builds on **Game Glitch Investigator** (repo: `ai110-module1show-gameglitchinvestigator-starter`). **TODO: check this against your old README and rewrite in your own words.** In the original project, I worked with an AI assistant to find and fix bugs in a small number-guessing game, practicing how to read AI-generated code critically and verify that fixes actually worked. The old game code is kept in the `legacy_game/` folder.
 
-## 🛠️ Setup
+## Title and Summary
 
-1. Install dependencies: `pip install -r requirements.txt`
-2. Run the broken app: `python -m streamlit run app.py`
+**Phishing Tracker** takes a suspicious email or text, looks up matching red flags in a knowledge base (urgent language, password requests, shady links, and more), and asks an AI model (Google Gemini) to give a verdict, a confidence score, and a plain-English explanation built from that evidence. A person then confirms or corrects the result, and everything is saved to a tracker log. It matters because phishing is one of the most common ways people get hacked, and explanations help people learn to spot it rather than just trusting a score.
 
-## 🕵️‍♂️ Your Mission
+## Architecture Overview
 
-1. **Play the game.** Open the "Developer Debug Info" tab in the app to see the secret number. Try to win.
-2. **Find the State Bug.** Why does the secret number change every time you click "Submit"? Ask ChatGPT: *"How do I keep a variable from resetting in Streamlit when I click a button?"*
-3. **Fix the Logic.** The hints ("Higher/Lower") are wrong. Fix them.
-4. **Refactor & Test.** - Move the logic into `logic_utils.py`.
-   - Run `pytest` in your terminal.
-   - Keep fixing until all tests pass!
-
-## 📝 Document Your Experience
-
-- [ ] Describe the game's purpose.
-      This is a guessing game designed to have a player guess a number selected by the computer. The computer picks a secret number in a range set by the difficulty (Easy, Normal, Hard). The player types a guess and the game directs you to go higher or lower. The player wins by guessing the number before running out of attempts, and the score is based on how quickly the correct answer is given. 
-- [ ] Detail which bugs you found.
-      The new game button does not reset the game.
-      Changing the difficulty does not restart the game.
-      The game does not adjust the correct guess to the selected range. It always ranges from 1-100.
-      The hints "Go Lower!" / "Go Higher!" are backwards. When a higher number is guessed, the response is "Go Higher!"
-      The secret turns into text on even attempts.
-      The hints come out wrong.
-      The attempts are off by 1. The counter starts at 1 instead of 0.
-      An invalid guess (not a numerical input) uses an attempt
-      The Normal range is (1-100) and the Hard range is (1-50)
-      
-- [ ] Explain what fixes you applied.
-      In 'check_guess', a guess above the secret now returns "Go LOWER!" and a guess below returns "Go HIGHER!". The outcome labels 'Too High'/'Too Low' were already correct.
-      I deleted the block in app.py that converted the secret with str(). The secret now stays a number, so guesses are compared as numbers.
-      I removed try/except fallback in 'check_guess' that compared text.
-      I added a 'start_new_game()' function that picks a secret from the current difficulty's range and resets attempts, score, status, and history. The 'New Game' button calls it.
-      The app now remembers which difficulty the current game started on. If you pick a different one, it calls 'start_new_game()' automatically.
-      Attempts now start at 0. The 'Attempts Left' box is drawn in a placeholder and refreshed after each guess, so it is never a step behind.
-      A win earns '100-10 * attempt_number' points, with a minimum of 10. Every wrong guess now costs 5 points, with no more bonus on even attempts.
-      The info box range now uses the real 'low' and 'high' for the chosen difficulty.
-      For invalid guesses, the attempt counter only goes up after the input passes 'parse_guess', o typing "abc" no longer costs an attempt.
-      In the difficulty settings, 'Hard' is now 1-200, and the attempt limits are Easy: 8, Normal: 6, and Hard: 5.
-      'parse_guess' strips spaces from the input and only catches the specific errors a bad number can cause instead of every exception. 
-
-## 📸 Demo Walkthrough
-
-Describe your fixed game in numbered steps so a reader can follow along without watching a video:
-
-1. Select a difficulty. Easy(1-20) 8 attempts, Normal(1-100) 6 attempts, and Hard (1-200) 5 attempts. The box under "Make a Guess" will show the range for the difficulty selected and how many attempts the player has left.
-2. Type a whole number into the text box and click "Submit Guess". If the player inputs a guess that is not a number (like "abc"), the game will show an error and will not use any attempts.
-3. Read the Hint. If your guess is too high, it says "Go LOWER!". If your guess is too low, it says "Go HIGHER!". Each wrong guess is 5 points, and the attempts left counts down by 1.
-4. Keep guessing until you find the secret number. When you do, balloons appear and you see your final score. Winning sooner earns more points, with a minimum of 10.
-5. If you run out of attempts first, the game with return "Out of attempts!" along with the secret number.
-6. Click "New Game" to play again. The game will pick a new secret number for the current difficulty that the player has set and resets your score, attempts, and history. Changing the difficulty in the sidebar also starts a fresh game.
-7. Optional: open "Developer Debug Info" to see the secret number, your attempts, score, and guess history, which is helpful for checking that the game behaves correctly.
-
-
-**Screenshot** *(optional)*: <img width="1728" height="1310" alt="image" src="https://github.com/user-attachments/assets/7bc84d46-c6f0-4cbd-be80-1f2b87dc10e3" />
-
-
-## 🧪 Test Results
-
-```
-# Paste your pytest output here, e.g.:
-# pytest tests/
-# ========================= X passed in 0.XXs =========================
+```mermaid
+flowchart TD
+    A["User pastes a message - app.py"] --> B["Validator guardrails - validator.py"]
+    B -->|invalid input| X["Friendly error and log entry"]
+    B -->|valid input| C["Retriever: keyword match - retriever.py"]
+    KB[("Phishing indicators knowledge base")] --> C
+    C --> D["Prompt builder: message plus retrieved indicators"]
+    D --> E{"API key present and model reachable?"}
+    E -->|yes| F["Gemini returns verdict, confidence, explanation as JSON"]
+    E -->|no or error| G["Offline rule-based fallback"]
+    F --> H["Response checks: valid verdict and confidence range"]
+    H -->|malformed reply| G
+    H -->|valid| I["Result shown to user"]
+    G --> I
+    I --> J["Human review: user agrees or corrects the verdict"]
+    J --> K[("Tracker: reports.jsonl and tracker.log")]
+    T["Test harness: labeled messages and guardrail checks"] --> B
+    T --> R["Pass/fail summary saved in assets"]
 ```
 
-## 🚀 Stretch Features
+The diagram source is in `diagrams/architecture.mmd`. Data flows left to right through five stages:
 
-- [ ] [If you choose to complete Challenge 4, describe the Enhanced UI changes here — a screenshot is optional]
+1. **Validator** rejects empty, non-text, or over-long input before anything else runs.
+2. **Retriever** scans the message for keywords from `data/phishing_indicators.md` and ranks matching indicators by severity.
+3. **Analyzer** puts the retrieved indicators into a prompt, so the AI's explanation is built from that evidence (this is the RAG feature). If Gemini is unavailable or returns a malformed reply, it falls back to rule-based scoring.
+4. **Human review** lets the user agree or correct the verdict.
+5. **Tracker** saves the report and logs what happened.
+
+## Setup Instructions
+
+Requires Python 3.9 or newer.
+
+1. Clone the repo and enter the folder:
+   ```
+   git clone https://github.com/YOUR-USERNAME/applied-ai-system-final.git
+   cd applied-ai-system-final
+   ```
+2. Create and activate a virtual environment.
+   - Windows PowerShell: `python -m venv .venv` then `.venv\Scripts\Activate.ps1`
+   - macOS/Linux: `python3 -m venv .venv` then `source .venv/bin/activate`
+3. Install dependencies: `pip install -r requirements.txt`
+4. (Optional) Add a free Gemini API key from https://aistudio.google.com. Create a file named `.env` in the project folder containing:
+   ```
+   GEMINI_API_KEY=your-key-here
+   GEMINI_MODEL=gemini-2.5-flash
+   ```
+   Without a key, the app still runs using the offline rule-based fallback. If you get a "model not found" error, set `GEMINI_MODEL` to a current Flash model name from AI Studio.
+5. Run the app: `python app.py`
+6. Run the evaluation: `python tests/run_evaluation.py` (add `--gemini` to test the AI model).
+
+Use fake messages only. Do not paste real personal information.
+
+## Sample Interactions
+
+**TODO: run `python app.py`, then replace each block below with your real terminal output (at least 3 examples, ideally one phishing, one safe, one tricky).**
+
+**Example 1: obvious phishing**
+
+Input:
+```
+TODO: paste the message you entered
+```
+Output:
+```
+TODO: paste the result block from the app
+```
+
+**Example 2: normal message**
+
+Input:
+```
+TODO
+```
+Output:
+```
+TODO
+```
+
+**Example 3: tricky case**
+
+Input:
+```
+TODO
+```
+Output:
+```
+TODO
+```
+
+## Design Decisions
+
+- **Keyword retrieval instead of embeddings.** It is simple, transparent, and easy to test, and anyone can read why an indicator matched. The trade-off is that it misses messages worded differently from the keywords, and it cannot understand context (a coworker writing "urgent" looks the same as a scammer).
+- **Offline fallback.** The tracker still works without an API key or when the model call fails, so the project is reproducible for anyone. The trade-off is that rule-based explanations are much less insightful, and the scoring thresholds are simple and somewhat arbitrary.
+- **Structured JSON output that is validated.** The code checks the verdict is one of three allowed values and the confidence is a number from 0 to 1, falling back if not, so a malformed model reply cannot crash the app.
+- **Untrusted-message prompt.** The prompt tells the model to treat the message as data and ignore instructions inside it, since attackers can embed instructions in phishing text. This reduces but does not eliminate the risk.
+- **Command-line interface.** It keeps setup minimal and the focus on the AI pipeline, at the cost of a less polished user experience.
+- **Privacy.** Reports store only a 200-character preview of each message, and `.env`, logs, and reports are excluded from Git.
+
+## Testing Summary
+
+Test harness: `python tests/run_evaluation.py` (offline rules) and `python tests/run_evaluation.py --gemini` (AI model). Results are saved in `assets/evaluation_results_offline.md` and `assets/evaluation_results_gemini.md`.
+
+**TODO: fill in with your real numbers, for example:** "Offline rules matched the expected verdict on X of 11 messages; Gemini matched Y of 11. Guardrail checks passed 5 of 5. Average confidence was Z."
+
+**What worked:** TODO (for example, which cases both modes got right).
+
+**What did not:** TODO (look at the Fail and Partial rows, especially the tricky cases, and say why).
+
+**What I learned:** TODO.
+
+## Reflection
+
+**TODO: 3-5 sentences in your own words about what this project taught you about AI and problem-solving.** The graded responsible-AI reflection (limitations, misuse, surprises, and AI collaboration) is in [model_card.md](model_card.md).

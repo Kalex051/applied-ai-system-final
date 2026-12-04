@@ -1,14 +1,17 @@
 flowchart TD
-    A["User submits a suspicious email or URL"] --> B["Input validation and guardrails"]
-    B -->|invalid input| X["Friendly error message and log entry"]
-    B -->|valid input| C["Feature extractor: links, sender, urgency words"]
-    C --> D["Retriever: looks up known phishing indicators"]
-    D --> E["AI analyzer: uses retrieved indicators to score and explain"]
-    E --> F["Risk label and confidence score"]
-    F --> G["Output to user: verdict and explanation"]
-    F --> H["Tracker log: saved report"]
-    G --> I["Human review: user confirms or corrects result"]
-    I --> H
-    E --> L["Logging and error handling"]
-    J["Test harness: labeled sample messages"] --> E
-    J --> K["Pass/fail summary report"]
+    A["User pastes a message - app.py"] --> B["Validator guardrails - validator.py"]
+    B -->|invalid input| X["Friendly error and log entry"]
+    B -->|valid input| C["Retriever: keyword match - retriever.py"]
+    KB[("Phishing indicators knowledge base")] --> C
+    C --> D["Prompt builder: message plus retrieved indicators"]
+    D --> E{"API key present and model reachable?"}
+    E -->|yes| F["Gemini returns verdict, confidence, explanation as JSON"]
+    E -->|no or error| G["Offline rule-based fallback"]
+    F --> H["Response checks: valid verdict and confidence range"]
+    H -->|malformed reply| G
+    H -->|valid| I["Result shown to user"]
+    G --> I
+    I --> J["Human review: user agrees or corrects the verdict"]
+    J --> K[("Tracker: reports.jsonl and tracker.log")]
+    T["Test harness: labeled messages and guardrail checks"] --> B
+    T --> R["Pass/fail summary saved in assets"]
