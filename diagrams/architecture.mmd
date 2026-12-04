@@ -1,0 +1,14 @@
+flowchart TD
+    A["User submits a suspicious email or URL"] --> B["Input validation and guardrails"]
+    B -->|invalid input| X["Friendly error message and log entry"]
+    B -->|valid input| C["Feature extractor: links, sender, urgency words"]
+    C --> D["Retriever: looks up known phishing indicators"]
+    D --> E["AI analyzer: uses retrieved indicators to score and explain"]
+    E --> F["Risk label and confidence score"]
+    F --> G["Output to user: verdict and explanation"]
+    F --> H["Tracker log: saved report"]
+    G --> I["Human review: user confirms or corrects result"]
+    I --> H
+    E --> L["Logging and error handling"]
+    J["Test harness: labeled sample messages"] --> E
+    J --> K["Pass/fail summary report"]
