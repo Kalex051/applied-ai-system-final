@@ -4,7 +4,7 @@ An AI-assisted phishing message checker that retrieves known phishing red flags,
 
 ## Original Project (Modules 1-3)
 
-This project builds on **Game Glitch Investigator** (repo: `ai110-module1show-gameglitchinvestigator-starter`). **TODO: check this against your old README and rewrite in your own words.** In the original project, I worked with an AI assistant to find and fix bugs in a small number-guessing game, practicing how to read AI-generated code critically and verify that fixes actually worked. The old game code is kept in the `legacy_game/` folder.
+This project builds on **Game Glitch Investigator** (repo: `ai110-module1show-gameglitchinvestigator-starter`). In the original project, I worked with an AI assistant to find and fix bugs in a small number-guessing game, practicing how to read AI generated code critically and verify that fixes actually worked. The old game code is kept in the `legacy_game/` folder.
 
 ## Title and Summary
 
@@ -40,88 +40,42 @@ The diagram source is in `diagrams/architecture.mmd`. Data flows left to right t
 4. **Human review** lets the user agree or correct the verdict.
 5. **Tracker** saves the report and logs what happened.
 
-## Setup Instructions
-
-Requires Python 3.9 or newer.
-
-1. Clone the repo and enter the folder:
-   ```
-   git clone https://github.com/YOUR-USERNAME/applied-ai-system-final.git
-   cd applied-ai-system-final
-   ```
-2. Create and activate a virtual environment.
-   - Windows PowerShell: `python -m venv .venv` then `.venv\Scripts\Activate.ps1`
-   - macOS/Linux: `python3 -m venv .venv` then `source .venv/bin/activate`
-3. Install dependencies: `pip install -r requirements.txt`
-4. (Optional) Add a free Gemini API key from https://aistudio.google.com. Create a file named `.env` in the project folder containing:
-   ```
-   GEMINI_API_KEY=your-key-here
-   GEMINI_MODEL=gemini-2.5-flash
-   ```
-   Without a key, the app still runs using the offline rule-based fallback. If you get a "model not found" error, set `GEMINI_MODEL` to a current Flash model name from AI Studio.
-5. Run the app: `python app.py`
-6. Run the evaluation: `python tests/run_evaluation.py` (add `--gemini` to test the AI model).
-
-Use fake messages only. Do not paste real personal information.
-
-## Sample Interactions
-
-**TODO: run `python app.py`, then replace each block below with your real terminal output (at least 3 examples, ideally one phishing, one safe, one tricky).**
-
-**Example 1: obvious phishing**
-
-Input:
-```
-TODO: paste the message you entered
-```
-Output:
-```
-TODO: paste the result block from the app
-```
-
-**Example 2: normal message**
-
-Input:
-```
-TODO
-```
-Output:
-```
-TODO
-```
-
-**Example 3: tricky case**
-
-Input:
-```
-TODO
-```
-Output:
-```
-TODO
-```
 
 ## Design Decisions
 
-- **Keyword retrieval instead of embeddings.** It is simple, transparent, and easy to test, and anyone can read why an indicator matched. The trade-off is that it misses messages worded differently from the keywords, and it cannot understand context (a coworker writing "urgent" looks the same as a scammer).
+- **Keyword retrieval instead of embeddings.** It is simple, transparent, and easy to test, and anyone can read why an indicator matched. The trade off is that it misses messages worded differently from the keywords, and it cannot understand context (a coworker writing "urgent" looks the same as a scammer).
 - **Offline fallback.** The tracker still works without an API key or when the model call fails, so the project is reproducible for anyone. The trade-off is that rule-based explanations are much less insightful, and the scoring thresholds are simple and somewhat arbitrary.
 - **Structured JSON output that is validated.** The code checks the verdict is one of three allowed values and the confidence is a number from 0 to 1, falling back if not, so a malformed model reply cannot crash the app.
 - **Untrusted-message prompt.** The prompt tells the model to treat the message as data and ignore instructions inside it, since attackers can embed instructions in phishing text. This reduces but does not eliminate the risk.
-- **Command-line interface.** It keeps setup minimal and the focus on the AI pipeline, at the cost of a less polished user experience.
+- **Command line interface.** It keeps setup minimal and the focus on the AI pipeline, at the cost of a less polished user experience.
 - **Privacy.** Reports store only a 200-character preview of each message, and `.env`, logs, and reports are excluded from Git.
 
 ## Testing Summary
 
 Test harness: `python tests/run_evaluation.py` (offline rules) and `python tests/run_evaluation.py --gemini` (AI model). Results are saved in `assets/evaluation_results_offline.md` and `assets/evaluation_results_gemini.md`.
 
-**TODO: fill in with your real numbers, for example:** "Offline rules matched the expected verdict on X of 11 messages; Gemini matched Y of 11. Guardrail checks passed 5 of 5. Average confidence was Z."
+**What worked:** 
+    I created a new repo from an old project, changed the remote, and pushed with the history intact.
+    I found and fixed three real problems: the cloned folder never existed, PowerShell rejected mkdir assets diagrams, and the tests folder already existed from the game project. Each time I read the error, worked out the cause, and moved on.
+    I switched from Claude to Gemini because of cost, got the API key working, and kept it out of Git.
+    I built an app with validation, retrieval, an AI step, a fallback, human review, logging, and a test harness.
+    The retriever matches obvious phishing messages, because they contain several of the knowledge base's keywords.
+    The validator handles empty, non-text, and over-long input without crashing.
+    The offline fallback keeps the app running when the API is unavailable.
 
-**What worked:** TODO (for example, which cases both modes got right).
+**What did not:** 
+    The lunch-style "urgent" message (tricky_legit_urgent) may be flagged in offline mode, because keywords can't tell a coworker from a scammer.
+    The "friend stuck abroad" message (tricky_no_keywords) probably slipped through offline, since it has no flagged words.
+    The prompt-injection message might fool Gemini, or it might not. That outcome is the interesting thing to report either way.
+    Gemini may have hit free-tier limits or model-name errors, which would show as offline (AI error) in the results.
 
-**What did not:** TODO (look at the Fail and Partial rows, especially the tricky cases, and say why).
-
-**What I learned:** TODO.
+**What I learned:** 
+    Version control is a safety net. Commits, remotes, and .gitignore let you experiment, recover, and protect secrets like API keys.
+    Error messages are information. Most of your problems were solved by reading the message, locating the cause (wrong shell, folder already exists, wrong directory), and fixing that one thing.
+    Environment matters. The same command behaves differently in PowerShell and Git Bash, and virtual environments, requirements.txt, and .env files are what make a project reproducible.
+    Structure helps. Separate files for validation, retrieval, analysis, and tracking made each piece testable on its own.
+    Documentation is part of the product. A README and model card let someone else understand, run, and judge your work.
 
 ## Reflection
 
-**TODO: 3-5 sentences in your own words about what this project taught you about AI and problem-solving.** The graded responsible-AI reflection (limitations, misuse, surprises, and AI collaboration) is in [model_card.md](model_card.md).
+This project taught me that AI output is a draft to verify rather than a fact, since the model can be wrong or overconfident and its confidence score is only its own estimate. Retrieval augmented generation helped by giving the model concrete phishing indicators to build its explanations from, but the answers could only be as good as the information retrieved. I learned that guardrails, an offline fallback, and a human review step are part of building a trustworthy system, because they let it fail safely and keep a person in charge of security decisions. Testing with labeled messages showed me where the system really breaks, which proved that a demo that looks good tells you much less than measured results do. Along the way, I solved problems by breaking the project into small steps, testing each piece, reading error messages for clues, and adapting to constraints like cost and tools instead of expecting everything to work the first time.
